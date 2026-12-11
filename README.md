@@ -35,7 +35,7 @@ Phone A <════════════ WebRTC audio/video (direct) ══
 2. Create **Firestore** and publish `firebase/firestore.rules`.
 3. Add an Android app (`com.czconnect.czentrix_call`) with your debug SHA-1, and put `google-services.json` in `app/android/app/`.
 4. Add an iOS app (`com.czconnect.czentrixCall`), and put `GoogleService-Info.plist` in `app/ios/Runner/`.
-5. For iOS push notifications, upload an APNs key in Project settings → Cloud Messaging.
+5. For iOS push notifications, upload an APNs key in Project settings → Cloud Messaging (needs a paid Apple Developer Program account; without it iOS still receives calls while the app is open).
 6. Project settings → Service accounts → **Generate new private key**. Keep the file **outside the repo**.
 
 ### 2. Server
