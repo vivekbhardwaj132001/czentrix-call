@@ -34,6 +34,8 @@ wss.on('connection', (ws) => {
       ws.name = user.name || 'Someone';
     } catch (e) {
       console.log('login failed:', e.code || e.message);
+      // Tell the app clearly, then close. (Some hosts' proxies drop the close code, so the message is the reliable signal.)
+      ws.send(JSON.stringify({ type: 'unauthorized' }));
       return ws.close(4001, 'unauthorized');
     }
     if (!online.has(ws.uid)) online.set(ws.uid, new Set());
