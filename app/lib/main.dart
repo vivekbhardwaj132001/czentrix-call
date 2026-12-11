@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -13,7 +14,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(); // reads SERVER_URL from the .env file
   await Firebase.initializeApp(); // config comes from google-services.json / GoogleService-Info.plist
-  await GoogleSignIn.instance.initialize(); // must run once before any Google sign-in
+  await GoogleSignIn.instance
+      .initialize(); // must run once before any Google sign-in
   runApp(const CzConnectApp());
 }
 
@@ -27,6 +29,9 @@ class CzConnectApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: appTheme,
       navigatorKey: navigatorKey,
+      // White status bar icons for our navy screens; white screens with an AppBar switch to dark icons themselves.
+      builder: (context, child) =>
+          AnnotatedRegion(value: SystemUiOverlayStyle.light, child: child!),
       home: const SplashScreen(),
     );
   }

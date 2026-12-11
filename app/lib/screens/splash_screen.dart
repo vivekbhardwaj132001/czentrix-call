@@ -28,9 +28,14 @@ class _SplashScreenState extends State<SplashScreen> {
     final Widget next = !(prefs.getBool('onboarded') ?? false)
         ? const OnboardingScreen()
         : AuthService.user == null
-            ? const LoginScreen()
-            : const HomeScreen();
-    if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next));
+        ? const LoginScreen()
+        : const HomeScreen();
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => next),
+      );
+    }
   }
 
   @override
@@ -44,7 +49,10 @@ class _SplashScreenState extends State<SplashScreen> {
             children: [
               AppLogo(size: 34, color: Colors.white),
               SizedBox(height: 12),
-              Text('Voice & Video calls, all in one place', style: TextStyle(color: Colors.white70)),
+              Text(
+                'Voice & Video calls, all in one place',
+                style: TextStyle(color: Colors.white70),
+              ),
               SizedBox(height: 32),
               CircularProgressIndicator(color: kPrimary),
             ],

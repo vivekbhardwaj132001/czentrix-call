@@ -14,15 +14,25 @@ class SettingsScreen extends StatelessWidget {
         title: const Text('Logout'),
         content: const Text('Do you want to logout?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Logout'),
+          ),
         ],
       ),
     );
     if (ok != true) return;
     await AuthService.signOut();
     if (context.mounted) {
-      Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
     }
   }
 
@@ -32,9 +42,21 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          const ListTile(leading: Icon(Icons.notifications_outlined), title: Text('Call notifications'), subtitle: Text('On')),
-          const ListTile(leading: Icon(Icons.lock_outline), title: Text('Privacy'), subtitle: Text('Calls go directly between phones (WebRTC)')),
-          const ListTile(leading: Icon(Icons.info_outline), title: Text('About'), subtitle: Text('CZ Connect v1.0.0')),
+          const ListTile(
+            leading: Icon(Icons.notifications_outlined),
+            title: Text('Call notifications'),
+            subtitle: Text('On'),
+          ),
+          const ListTile(
+            leading: Icon(Icons.lock_outline),
+            title: Text('Privacy'),
+            subtitle: Text('Calls go directly between phones (WebRTC)'),
+          ),
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('About'),
+            subtitle: Text('CZ Connect v1.0.0'),
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),

@@ -18,9 +18,17 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = true);
     try {
       await AuthService.signInWithGoogle();
-      if (mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Login failed: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Login failed: $e')));
+      }
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -43,10 +51,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     AppLogo(size: 28, color: Colors.white),
                     SizedBox(height: 24),
-                    Text('Create Happy Customers with All in one Calling App',
-                        style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Create Happy Customers with All in one Calling App',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     SizedBox(height: 12),
-                    Text('Voice and video calls - sign in to get started.', style: TextStyle(color: Colors.white70, fontSize: 16)),
+                    Text(
+                      'Voice and video calls - sign in to get started.',
+                      style: TextStyle(color: Colors.white70, fontSize: 16),
+                    ),
                   ],
                 ),
               ),
@@ -57,9 +74,19 @@ class _LoginScreenState extends State<LoginScreen> {
             child: FilledButton.icon(
               onPressed: _loading ? null : _login,
               icon: _loading
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Icon(Icons.login),
-              label: const Text('Continue with Google', style: TextStyle(fontSize: 16)),
+              label: const Text(
+                'Continue with Google',
+                style: TextStyle(fontSize: 16),
+              ),
             ),
           ),
         ],

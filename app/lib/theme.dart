@@ -9,11 +9,17 @@ const kText = Color(0xFF212529);
 final appTheme = ThemeData(
   colorScheme: ColorScheme.fromSeed(seedColor: kPrimary, primary: kPrimary),
   scaffoldBackgroundColor: Colors.white,
-  appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: kText, elevation: 0),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: Colors.white,
+    foregroundColor: kText,
+    elevation: 0,
+  ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)), // same 8px radius as the website
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ), // same 8px radius as the website
     ),
   ),
 );
@@ -37,8 +43,15 @@ class AppLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('CZ CONNECT',
-            style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color, letterSpacing: 1)),
+        Text(
+          'CZ CONNECT',
+          style: TextStyle(
+            fontSize: size,
+            fontWeight: FontWeight.w800,
+            color: color,
+            letterSpacing: 1,
+          ),
+        ),
         Icon(Icons.apps, color: kPrimary, size: size * 0.6), // the blue dots
       ],
     );

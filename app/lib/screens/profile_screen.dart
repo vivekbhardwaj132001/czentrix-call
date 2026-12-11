@@ -19,14 +19,28 @@ class ProfileScreen extends StatelessWidget {
             child: CircleAvatar(
               radius: 56,
               backgroundColor: kPrimary,
-              backgroundImage: user.photoURL != null ? NetworkImage(user.photoURL!) : null,
+              backgroundImage: user.photoURL != null
+                  ? NetworkImage(user.photoURL!)
+                  : null,
             ),
           ),
           const SizedBox(height: 16),
-          Text(user.displayName ?? '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Text(
+            user.displayName ?? '',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 24),
-          ListTile(leading: const Icon(Icons.email_outlined), title: const Text('Email'), subtitle: Text(user.email ?? '')),
-          const ListTile(leading: Icon(Icons.verified_user_outlined), title: Text('Signed in with'), subtitle: Text('Google')),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('Email'),
+            subtitle: Text(user.email ?? ''),
+          ),
+          const ListTile(
+            leading: Icon(Icons.verified_user_outlined),
+            title: Text('Signed in with'),
+            subtitle: Text('Google'),
+          ),
         ],
       ),
     );

@@ -20,19 +20,43 @@ class IncomingCallScreen extends StatelessWidget {
             child: Column(
               children: [
                 const Spacer(),
-                const CircleAvatar(radius: 56, backgroundColor: kPrimary, child: Icon(Icons.person, size: 56, color: Colors.white)),
+                const CircleAvatar(
+                  radius: 56,
+                  backgroundColor: kPrimary,
+                  child: Icon(Icons.person, size: 56, color: Colors.white),
+                ),
                 const SizedBox(height: 24),
-                Text(call.peerName ?? '', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+                Text(
+                  call.peerName ?? '',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text('Incoming ${call.videoOn ? 'video' : 'voice'} call...', style: const TextStyle(color: Colors.white70)),
+                Text(
+                  'Incoming ${call.videoOn ? 'video' : 'voice'} call...',
+                  style: const TextStyle(color: Colors.white70),
+                ),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 56),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _RoundButton(icon: Icons.call_end, color: Colors.red, label: 'Reject', onTap: call.reject),
-                      _RoundButton(icon: call.videoOn ? Icons.videocam : Icons.call, color: Colors.green, label: 'Accept', onTap: call.accept),
+                      _RoundButton(
+                        icon: Icons.call_end,
+                        color: Colors.red,
+                        label: 'Reject',
+                        onTap: call.reject,
+                      ),
+                      _RoundButton(
+                        icon: call.videoOn ? Icons.videocam : Icons.call,
+                        color: Colors.green,
+                        label: 'Accept',
+                        onTap: call.accept,
+                      ),
                     ],
                   ),
                 ),
@@ -46,7 +70,12 @@ class IncomingCallScreen extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.color, required this.label, required this.onTap});
+  const _RoundButton({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final Color color;
   final String label;
@@ -56,7 +85,12 @@ class _RoundButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        FloatingActionButton.large(heroTag: label, backgroundColor: color, onPressed: onTap, child: Icon(icon, color: Colors.white)),
+        FloatingActionButton.large(
+          heroTag: label,
+          backgroundColor: color,
+          onPressed: onTap,
+          child: Icon(icon, color: Colors.white),
+        ),
         const SizedBox(height: 8),
         Text(label, style: const TextStyle(color: Colors.white)),
       ],

@@ -42,7 +42,11 @@ class CallService extends ChangeNotifier {
       io.OptionBuilder()
           .setTransports(['websocket'])
           // A fresh Firebase ID token on every (re)connect; the server verifies it.
-          .setAuthFn((send) => FirebaseAuth.instance.currentUser!.getIdToken().then((t) => send({'token': t})))
+          .setAuthFn(
+            (send) => FirebaseAuth.instance.currentUser!.getIdToken().then(
+              (t) => send({'token': t}),
+            ),
+          )
           .build(),
     );
 
@@ -57,8 +61,17 @@ class CallService extends ChangeNotifier {
       await _pc!.setLocalDescription(answer);
       _send('answer', {'sdp': answer.sdp});
     });
-    _socket!.on('answer', (d) => _pc!.setRemoteDescription(RTCSessionDescription(d['sdp'], 'answer')));
-    _socket!.on('ice', (d) => _pc?.addCandidate(RTCIceCandidate(d['candidate'], d['sdpMid'], d['sdpMLineIndex'])));
+    _socket!.on(
+      'answer',
+      (d) =>
+          _pc!.setRemoteDescription(RTCSessionDescription(d['sdp'], 'answer')),
+    );
+    _socket!.on(
+      'ice',
+      (d) => _pc?.addCandidate(
+        RTCIceCandidate(d['candidate'], d['sdpMid'], d['sdpMLineIndex']),
+      ),
+    );
 
     await _setUpNotifications();
   }
@@ -77,11 +90,17 @@ class CallService extends ChangeNotifier {
       // ignore: deprecated_member_use
       final token = await fcm.getToken();
       final uid = FirebaseAuth.instance.currentUser!.uid;
-      await FirebaseFirestore.instance.collection('tokens').doc(uid).set({'token': token});
+      await FirebaseFirestore.instance.collection('tokens').doc(uid).set({
+        'token': token,
+      });
     } catch (e) {
-      debugPrint('Push token not available: $e'); // e.g. iOS simulator without APNs
+      debugPrint(
+        'Push token not available: $e',
+      ); // e.g. iOS simulator without APNs
     }
-    FirebaseMessaging.onMessageOpenedApp.listen((m) => showIncoming(m.data)); // app was in background
+    FirebaseMessaging.onMessageOpenedApp.listen(
+      (m) => showIncoming(m.data),
+    ); // app was in background
     final first = await fcm.getInitialMessage(); // app was closed
     if (first != null) showIncoming(first.data);
   }
@@ -97,7 +116,9 @@ class CallService extends ChangeNotifier {
     _ringTimer = Timer(const Duration(seconds: 30), () {
       if (state == CallState.calling) hangUp(); // nobody answered
     });
-    navigatorKey.currentState!.push(MaterialPageRoute(builder: (_) => const CallScreen()));
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(builder: (_) => const CallScreen()),
+    );
   }
 
   Future<void> _sendOffer() async {
@@ -111,16 +132,22 @@ class CallService extends ChangeNotifier {
 
   // ---------- Receiver side ----------
   void showIncoming(Map data) {
-    if (data['from'] == null || data['from'] == peerId) return; // already showing this call
+    if (data['from'] == null || data['from'] == peerId) {
+      return; // already showing this call
+    }
     if (state != CallState.idle) {
       _socket?.emit('reject', {'to': data['from']}); // busy on another call
       return;
     }
     peerId = data['from'];
     peerName = data['name'];
-    videoOn = data['video'] == true || data['video'] == 'true'; // socket sends bool, push sends text
+    videoOn =
+        data['video'] == true ||
+        data['video'] == 'true'; // socket sends bool, push sends text
     state = CallState.ringing;
-    navigatorKey.currentState!.push(MaterialPageRoute(builder: (_) => const IncomingCallScreen()));
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(builder: (_) => const IncomingCallScreen()),
+    );
   }
 
   Future<void> accept() async {
@@ -128,7 +155,9 @@ class CallService extends ChangeNotifier {
     _send('accept', {});
     _send('video', {'on': videoOn});
     _set(() => state = CallState.connected);
-    navigatorKey.currentState!.pushReplacement(MaterialPageRoute(builder: (_) => const CallScreen()));
+    navigatorKey.currentState!.pushReplacement(
+      MaterialPageRoute(builder: (_) => const CallScreen()),
+    );
   }
 
   void reject() {
@@ -144,8 +173,12 @@ class CallService extends ChangeNotifier {
 
   // Opens camera + mic and creates the WebRTC connection.
   Future<void> _createPeer() async {
-    _localStream = await navigator.mediaDevices.getUserMedia({'audio': true, 'video': {'facingMode': 'user'}});
-    _localStream!.getVideoTracks().first.enabled = videoOn; // voice call = camera track off
+    _localStream = await navigator.mediaDevices.getUserMedia({
+      'audio': true,
+      'video': {'facingMode': 'user'},
+    });
+    _localStream!.getVideoTracks().first.enabled =
+        videoOn; // voice call = camera track off
     localRenderer.srcObject = _localStream;
 
     // STUN tells each phone its public address so they can reach each other directly.
@@ -157,13 +190,20 @@ class CallService extends ChangeNotifier {
     for (final track in _localStream!.getTracks()) {
       await _pc!.addTrack(track, _localStream!);
     }
-    _pc!.onIceCandidate = (c) =>
-        _send('ice', {'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
+    _pc!.onIceCandidate = (c) => _send('ice', {
+      'candidate': c.candidate,
+      'sdpMid': c.sdpMid,
+      'sdpMLineIndex': c.sdpMLineIndex,
+    });
     _pc!.onTrack = (e) {
-      if (e.streams.isNotEmpty) _set(() => remoteRenderer.srcObject = e.streams.first);
+      if (e.streams.isNotEmpty) {
+        _set(() => remoteRenderer.srcObject = e.streams.first);
+      }
     };
     speakerOn = videoOn;
-    await Helper.setSpeakerphoneOn(speakerOn); // video call -> loudspeaker, voice call -> earpiece
+    await Helper.setSpeakerphoneOn(
+      speakerOn,
+    ); // video call -> loudspeaker, voice call -> earpiece
   }
 
   void toggleMic() {
@@ -186,9 +226,11 @@ class CallService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void switchCamera() => Helper.switchCamera(_localStream!.getVideoTracks().first);
+  void switchCamera() =>
+      Helper.switchCamera(_localStream!.getVideoTracks().first);
 
-  void _send(String event, Map<String, dynamic> data) => _socket?.emit(event, {...data, 'to': peerId});
+  void _send(String event, Map<String, dynamic> data) =>
+      _socket?.emit(event, {...data, 'to': peerId});
 
   void _set(VoidCallback change) {
     change();
