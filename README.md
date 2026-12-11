@@ -17,7 +17,6 @@ The UI follows the C-Zentrix website: primary blue `#526CFE`, navy `#0A0F29`, 8p
 app/        Flutter app (Dart)
 server/     Node.js WebSocket signalling + notification server (one file: index.js, `ws` package)
 firebase/   Firestore security rules
-docs/       CODE_EXPLANATION.md - line by line explanation + interview Q&A
 ```
 
 ## How it works (short)

@@ -24,4 +24,4 @@ npm-debug.log*
 # Personal work log (not part of the submission)
 CZENTRIX_HISTORY.md
 release/
-docs/*.pdf
+docs/
