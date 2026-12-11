@@ -13,6 +13,10 @@ initializeApp(); // uses the key file named in GOOGLE_APPLICATION_CREDENTIALS
 
 const app = express();
 app.get('/', (req, res) => res.send('CZ Connect server is running'));
+// Health check: only says whether the key file exists, never its content.
+app.get('/health', (req, res) =>
+  res.json({ ok: true, keyFile: require('fs').existsSync(process.env.GOOGLE_APPLICATION_CREDENTIALS || '') }),
+);
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server }); // WebSocket on the same port as HTTP
@@ -21,6 +25,7 @@ const EVENTS = ['call', 'accept', 'reject', 'end', 'offer', 'answer', 'ice', 'vi
 const online = new Map(); // uid -> Set of open sockets (a user can be on two phones)
 
 wss.on('connection', (ws) => {
+  console.log('socket connected');
   // The first message must be { token }. Nothing else is accepted before the login is verified.
   ws.once('message', async (raw) => {
     try {
@@ -28,6 +33,7 @@ wss.on('connection', (ws) => {
       ws.uid = user.uid;
       ws.name = user.name || 'Someone';
     } catch (e) {
+      console.log('login failed:', e.code || e.message);
       return ws.close(4001, 'unauthorized');
     }
     if (!online.has(ws.uid)) online.set(ws.uid, new Set());
