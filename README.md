@@ -35,10 +35,6 @@ Phone A <════════════ WebRTC audio/video (direct) ══
 - **Notifications:** delivered when the app is closed, in background or open; expire after 30 s so an old notification never opens a dead call; duplicates (socket + push) are ignored.
 - **Edge cases:** busy, no answer (30 s), reject, accept after the caller hung up, permission refused, mute indicator.
 
-## Documentation
-- `docs/CZ_Connect_Calling_Internals_English_Hinglish.pdf` - how the call, notifications, internet and background handling work (no UI).
-- `docs/CZ_Connect_Code_Explanation_English_Hinglish.pdf` - every file, line by line: what, why, how.
-
 ## Setup
 
 ### 1. Firebase
