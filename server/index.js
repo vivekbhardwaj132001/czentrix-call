@@ -1,8 +1,9 @@
-// CZ Connect signalling server: logs users in with Firebase, relays WebRTC messages, sends call notifications.
+// CZ Connect signalling server (plain WebSocket): checks the Firebase login,
+// passes WebRTC messages between two users, and sends call notifications.
 require('dotenv').config();
 const express = require('express');
 const http = require('http');
-const { Server } = require('socket.io');
+const { WebSocketServer } = require('ws');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -14,43 +15,68 @@ const app = express();
 app.get('/', (req, res) => res.send('CZ Connect server is running'));
 
 const server = http.createServer(app);
-const io = new Server(server);
+const wss = new WebSocketServer({ server }); // WebSocket on the same port as HTTP
 
-// Every socket must send a valid Firebase ID token, otherwise it is rejected.
-io.use(async (socket, next) => {
-  try {
-    const user = await getAuth().verifyIdToken(socket.handshake.auth.token);
-    socket.uid = user.uid;
-    socket.name = user.name || 'Someone';
-    next();
-  } catch (e) {
-    next(new Error('unauthorized'));
-  }
-});
+const EVENTS = ['call', 'accept', 'reject', 'end', 'offer', 'answer', 'ice', 'video'];
+const online = new Map(); // uid -> Set of open sockets (a user can be on two phones)
 
-io.on('connection', (socket) => {
-  socket.join(socket.uid); // a room per user, so we can reach them by uid
+wss.on('connection', (ws) => {
+  // The first message must be { token }. Nothing else is accepted before the login is verified.
+  ws.once('message', async (raw) => {
+    try {
+      const user = await getAuth().verifyIdToken(JSON.parse(raw).token);
+      ws.uid = user.uid;
+      ws.name = user.name || 'Someone';
+    } catch (e) {
+      return ws.close(4001, 'unauthorized');
+    }
+    if (!online.has(ws.uid)) online.set(ws.uid, new Set());
+    online.get(ws.uid).add(ws);
 
-  // These events are only passed from one user to the other.
-  for (const event of ['call', 'accept', 'reject', 'end', 'offer', 'answer', 'ice', 'video']) {
-    socket.on(event, (data) => {
-      if (typeof data?.to !== 'string') return; // ignore bad messages
-      io.to(data.to).emit(event, { ...data, from: socket.uid, name: socket.name });
+    ws.on('message', (raw) => {
+      let msg;
+      try {
+        msg = JSON.parse(raw);
+      } catch (e) {
+        return; // ignore text that is not JSON
+      }
+      if (!EVENTS.includes(msg.type) || typeof msg.to !== 'string') return; // ignore bad messages
+      // Forward to the other user. "from" and "name" come from the verified token, so nobody can fake them.
+      sendTo(msg.to, { ...msg, from: ws.uid, name: ws.name });
+      if (msg.type === 'call') sendCallNotification(ws, msg).catch(console.error);
     });
-  }
 
-  // A new call also sends a push notification, so a user whose app is closed still sees it.
-  socket.on('call', (data) => typeof data?.to === 'string' && sendCallNotification(socket, data).catch(console.error));
+    ws.on('close', () => online.get(ws.uid)?.delete(ws));
+  });
+
+  ws.isAlive = true;
+  ws.on('pong', () => (ws.isAlive = true));
 });
 
-async function sendCallNotification(socket, { to, video }) {
+function sendTo(uid, msg) {
+  for (const socket of online.get(uid) ?? []) socket.send(JSON.stringify(msg));
+}
+
+// Every 30 s: ping every socket and drop the ones that did not answer the last ping (dead connections).
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30000);
+
+async function sendCallNotification(ws, { to, video }) {
   const doc = await getFirestore().collection('tokens').doc(to).get();
   const token = doc.get('token');
   if (!token) return;
   await getMessaging().send({
     token,
-    notification: { title: `Incoming ${video ? 'video' : 'voice'} call`, body: `${socket.name} is calling you` },
-    data: { callerId: socket.uid, name: socket.name, video: String(!!video) }, // 'from' is reserved by FCM
+    notification: { title: `Incoming ${video ? 'video' : 'voice'} call`, body: `${ws.name} is calling you` },
+    data: { callerId: ws.uid, name: ws.name, video: String(!!video) }, // 'from' is reserved by FCM
     android: { priority: 'high' },
     apns: { payload: { aps: { sound: 'default' } } },
   });

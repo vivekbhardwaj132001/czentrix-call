@@ -15,7 +15,7 @@ The UI follows the C-Zentrix website: primary blue `#526CFE`, navy `#0A0F29`, 8p
 
 ```
 app/        Flutter app (Dart)
-server/     Node.js signalling + notification server (one file: index.js)
+server/     Node.js WebSocket signalling + notification server (one file: index.js, `ws` package)
 firebase/   Firestore security rules
 docs/       CODE_EXPLANATION.md - line by line explanation + interview Q&A
 ```
@@ -23,7 +23,7 @@ docs/       CODE_EXPLANATION.md - line by line explanation + interview Q&A
 ## How it works (short)
 
 ```
-Phone A ──socket.io──> Node server ──socket.io──> Phone B   (call / accept / offer / answer / ice)
+Phone A ──WebSocket──> Node server ──WebSocket──> Phone B   (JSON: call / accept / offer / answer / ice)
                          └── Firebase Cloud Messaging ──> Phone B notification (when app is closed)
 Phone A <════════════ WebRTC audio/video (direct) ════════════> Phone B
 ```
@@ -49,7 +49,7 @@ npm start                 # http://localhost:3000
 ### 3. App
 ```bash
 cd app
-cp .env.example .env      # SERVER_URL = http://<your computer IP>:3000
+cp .env.example .env      # SERVER_URL = ws://<your computer IP>:3000
 flutter pub get
 flutter run
 ```
@@ -58,7 +58,7 @@ Sign in on two phones with two Google accounts, then call from one to the other.
 ## Security
 
 - `.env`, the service account key, `google-services.json` and `GoogleService-Info.plist` are git-ignored.
-- Every socket connection sends a Firebase ID token, and the server checks it with `verifyIdToken`. Without a valid login nobody can connect.
+- The first WebSocket message is a Firebase ID token, and the server checks it with `verifyIdToken` (bad token → closed with code 4001). Without a valid login nobody can connect.
 - The server takes the caller's id and name from the verified token, not from the app, so nobody can pretend to be someone else.
 - Firestore rules: a user can only write their own profile. Push tokens are in a private `tokens` collection that only the owner (and the server) can read.
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,7 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:socket_io_client/socket_io_client.dart' as io;
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../main.dart';
 import '../screens/call_screen.dart';
@@ -14,13 +15,14 @@ import '../screens/incoming_call_screen.dart';
 
 enum CallState { idle, calling, ringing, connected }
 
-// One place for the whole call: socket signalling + WebRTC + call notifications.
+// One place for the whole call: WebSocket signalling + WebRTC + call notifications.
 // ChangeNotifier lets the call screen rebuild when something changes.
 class CallService extends ChangeNotifier {
   CallService._();
   static final instance = CallService._();
 
-  io.Socket? _socket;
+  WebSocketChannel? _ws;
+  bool _online = false; // true while logged in; when false we do not reconnect
   RTCPeerConnection? _pc;
   MediaStream? _localStream;
   Timer? _ringTimer;
@@ -33,52 +35,67 @@ class CallService extends ChangeNotifier {
 
   // Called after login: connect to the server and listen for call events.
   Future<void> connect() async {
-    if (_socket != null) return;
+    if (_online) return;
+    _online = true;
     await localRenderer.initialize();
     await remoteRenderer.initialize();
-
-    _socket = io.io(
-      dotenv.env['SERVER_URL'],
-      io.OptionBuilder()
-          .setTransports(['websocket'])
-          // A fresh Firebase ID token on every (re)connect; the server verifies it.
-          .setAuthFn(
-            (send) => FirebaseAuth.instance.currentUser!.getIdToken().then(
-              (t) => send({'token': t}),
-            ),
-          )
-          .build(),
-    );
-
-    _socket!.on('call', (d) => showIncoming(d));
-    _socket!.on('accept', (_) => _sendOffer());
-    _socket!.on('reject', (_) => _cleanUp());
-    _socket!.on('end', (_) => _cleanUp());
-    _socket!.on('video', (d) => _set(() => peerVideoOn = d['on'] == true));
-    _socket!.on('offer', (d) async {
-      await _pc!.setRemoteDescription(RTCSessionDescription(d['sdp'], 'offer'));
-      final answer = await _pc!.createAnswer();
-      await _pc!.setLocalDescription(answer);
-      _send('answer', {'sdp': answer.sdp});
-    });
-    _socket!.on(
-      'answer',
-      (d) =>
-          _pc!.setRemoteDescription(RTCSessionDescription(d['sdp'], 'answer')),
-    );
-    _socket!.on(
-      'ice',
-      (d) => _pc?.addCandidate(
-        RTCIceCandidate(d['candidate'], d['sdpMid'], d['sdpMLineIndex']),
-      ),
-    );
-
+    await _open();
     await _setUpNotifications();
   }
 
+  // Opens the WebSocket, logs in with a fresh Firebase ID token, and reconnects if it drops.
+  Future<void> _open() async {
+    if (!_online) return;
+    try {
+      _ws = WebSocketChannel.connect(Uri.parse(dotenv.env['SERVER_URL']!));
+      await _ws!.ready;
+      final token = await FirebaseAuth.instance.currentUser!.getIdToken();
+      _ws!.sink.add(jsonEncode({'token': token})); // first message = login
+      _ws!.stream.listen(
+        (raw) => _onMessage(jsonDecode(raw)),
+        onDone: () => Future.delayed(const Duration(seconds: 3), _open),
+      );
+    } catch (e) {
+      Future.delayed(
+        const Duration(seconds: 3),
+        _open,
+      ); // server not reachable, try again
+    }
+  }
+
+  // Every message from the server is JSON with a "type"; this decides what to do with it.
+  Future<void> _onMessage(Map d) async {
+    switch (d['type']) {
+      case 'call':
+        showIncoming(d);
+      case 'accept':
+        await _sendOffer();
+      case 'reject' || 'end':
+        _cleanUp();
+      case 'video':
+        _set(() => peerVideoOn = d['on'] == true);
+      case 'offer':
+        await _pc!.setRemoteDescription(
+          RTCSessionDescription(d['sdp'], 'offer'),
+        );
+        final answer = await _pc!.createAnswer();
+        await _pc!.setLocalDescription(answer);
+        _send('answer', {'sdp': answer.sdp});
+      case 'answer':
+        await _pc!.setRemoteDescription(
+          RTCSessionDescription(d['sdp'], 'answer'),
+        );
+      case 'ice':
+        await _pc?.addCandidate(
+          RTCIceCandidate(d['candidate'], d['sdpMid'], d['sdpMLineIndex']),
+        );
+    }
+  }
+
   void disconnect() {
-    _socket?.dispose();
-    _socket = null;
+    _online = false;
+    _ws?.sink.close();
+    _ws = null;
   }
 
   // Saves this phone's push token and opens the incoming screen when a call notification is tapped.
@@ -140,7 +157,9 @@ class CallService extends ChangeNotifier {
       return; // already showing this call
     }
     if (state != CallState.idle) {
-      _socket?.emit('reject', {'to': data['from']}); // busy on another call
+      _ws?.sink.add(
+        jsonEncode({'type': 'reject', 'to': data['from']}),
+      ); // busy on another call
       return;
     }
     peerId = data['from'];
@@ -233,8 +252,9 @@ class CallService extends ChangeNotifier {
   void switchCamera() =>
       Helper.switchCamera(_localStream!.getVideoTracks().first);
 
-  void _send(String event, Map<String, dynamic> data) =>
-      _socket?.emit(event, {...data, 'to': peerId});
+  // Sends one JSON message to the other person through the server.
+  void _send(String type, Map<String, dynamic> data) =>
+      _ws?.sink.add(jsonEncode({...data, 'type': type, 'to': peerId}));
 
   void _set(VoidCallback change) {
     change();
