@@ -1,0 +1,22 @@
+# ---- Secrets: never commit ----
+.env
+*.env
+!.env.example
+serviceAccountKey.json
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+*.jks
+*.keystore
+key.properties
+
+# ---- Node ----
+node_modules/
+npm-debug.log*
+
+# ---- OS / IDE ----
+.DS_Store
+.idea/
+.vscode/
+*.iml
