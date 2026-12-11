@@ -20,3 +20,6 @@ npm-debug.log*
 .idea/
 .vscode/
 *.iml
+
+# Personal work log (not part of the submission)
+CZENTRIX_HISTORY.md
