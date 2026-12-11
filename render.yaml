@@ -1,0 +1,15 @@
+# Render Blueprint: one free Node.js web service for the WebSocket server.
+services:
+  - type: web
+    name: czentrix-call-server
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
+    region: singapore
+    healthCheckPath: /
+    envVars:
+      # The key itself is uploaded in Render as a Secret File named serviceAccountKey.json (never in git).
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/serviceAccountKey.json

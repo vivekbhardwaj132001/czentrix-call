@@ -46,6 +46,12 @@ npm install
 npm start                 # http://localhost:3000
 ```
 
+### Deploy the server on Render
+1. Render → **New → Blueprint** → pick this repo (it reads `render.yaml`: free Node web service, root `server/`).
+2. In the service → **Environment → Secret Files** → add `serviceAccountKey.json` with the Firebase key content.
+3. After deploy the URL is `https://<name>.onrender.com`; the app uses `wss://<name>.onrender.com`.
+   The free plan sleeps after 15 minutes without traffic; the first connection then takes about a minute.
+
 ### 3. App
 ```bash
 cd app
