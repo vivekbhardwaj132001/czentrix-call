@@ -63,6 +63,7 @@ dev_dependencies:
 flutter:
   assets:
     - .env
+    - assets/icon/icon.png # app logo shown on the login screen
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -23,6 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     CallService.instance
         .connect(); // go online so we can make and receive calls
+    AuthService.saveProfile(); // refresh my public card (name + photo only)
   }
 
   @override
@@ -60,36 +61,61 @@ class ContactsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final me = AuthService.user!;
+    final firstName = (me.displayName ?? 'there').split(' ').first;
     return Column(
       children: [
-        Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(gradient: navyGradient),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppLogo(size: 20, color: Colors.white),
-                const SizedBox(height: 20),
-                Text(
-                  'Hi, ${me.displayName ?? 'there'}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+        GradientHeader(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const AppLogo(size: 18, color: Colors.white),
+                  const Spacer(),
+                  Avatar(photo: me.photoURL, name: me.displayName, radius: 20),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Hi, $firstName 👋',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
                 ),
-                const Text(
-                  'Who do you want to call today?',
-                  style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Who do you want to talk to today?',
+                style: TextStyle(color: Colors.white70, fontSize: 15),
+              ),
+              const SizedBox(height: 16),
+              // Small green "online" pill.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-              ],
-            ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, color: kGreen, size: 10),
+                    SizedBox(width: 6),
+                    Text(
+                      'Ready for calls',
+                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        // Live list of every signed-in user except me, from Firestore.
+        // Live list of every user except me, from Firestore (only name and photo are stored).
         Expanded(
           child: StreamBuilder(
             stream: FirebaseFirestore.instance.collection('users').snapshots(),
@@ -100,17 +126,14 @@ class ContactsTab extends StatelessWidget {
               final users = snap.data!.docs
                   .where((d) => d.id != me.uid)
                   .toList();
-              if (users.isEmpty) {
-                return const Center(
-                  child: Text('No other users yet. Sign in on another phone.'),
-                );
-              }
-              return ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: users.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (_, i) =>
-                    _UserCard(id: users[i].id, data: users[i].data()),
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                children: [
+                  _Intro(count: users.length),
+                  const SizedBox(height: 16),
+                  if (users.isEmpty) const _Empty(),
+                  for (final u in users) _UserCard(id: u.id, data: u.data()),
+                ],
               );
             },
           ),
@@ -120,6 +143,77 @@ class ContactsTab extends StatelessWidget {
   }
 }
 
+// "People on CZ Connect" box above the list.
+class _Intro extends StatelessWidget {
+  const _Intro({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: kPrimary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.groups_rounded, color: kPrimary, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'People on CZ Connect ($count)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'You can connect with these people who are already using the app. '
+                  'Tap 📞 for a voice call or 🎥 for a video call.',
+                  style: TextStyle(color: Colors.black54, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(top: 48),
+      child: Column(
+        children: [
+          Icon(Icons.person_search_rounded, size: 64, color: Colors.black26),
+          SizedBox(height: 12),
+          Text(
+            'No one else is here yet',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Sign in with Google on another phone\nand that person will appear here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// One person: photo, name, and the two call buttons. No email is shown.
 class _UserCard extends StatelessWidget {
   const _UserCard({required this.id, required this.data});
   final String id;
@@ -127,33 +221,57 @@ class _UserCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = data['name'] ?? 'User';
+    final String name = data['name'] ?? 'User';
     final call = CallService.instance;
-    return Card(
-      elevation: 0,
-      color: const Color(0xFFF4F6FF),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundImage: data['photo'] != null
-              ? NetworkImage(data['photo'])
-              : null,
-        ),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(data['email'] ?? ''),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.call, color: kPrimary),
-              onPressed: () => call.startCall(id, name, false),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: kPrimary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Avatar(photo: data['photo'], name: name, radius: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'CZ Connect member',
+                  style: TextStyle(color: Colors.black45, fontSize: 13),
+                ),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.videocam, color: kPrimary),
-              onPressed: () => call.startCall(id, name, true),
-            ),
-          ],
-        ),
+          ),
+          IconButton.filledTonal(
+            icon: const Icon(Icons.call_rounded),
+            tooltip: 'Voice call',
+            onPressed: () => call.startCall(id, name, false),
+          ),
+          const SizedBox(width: 4),
+          IconButton.filled(
+            icon: const Icon(Icons.videocam_rounded),
+            tooltip: 'Video call',
+            onPressed: () => call.startCall(id, name, true),
+          ),
+        ],
       ),
     );
   }

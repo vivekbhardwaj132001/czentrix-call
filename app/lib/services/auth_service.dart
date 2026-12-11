@@ -16,13 +16,16 @@ class AuthService {
     final credential = GoogleAuthProvider.credential(
       idToken: account.authentication.idToken,
     );
-    final user = (await _auth.signInWithCredential(credential)).user!;
-    await _db.collection('users').doc(user.uid).set({
-      'name': user.displayName,
-      'email': user.email,
-      'photo': user.photoURL,
-    });
+    await _auth.signInWithCredential(credential);
+    await saveProfile();
   }
+
+  // Public card that other users can see: only name and photo, never the email.
+  // set() replaces the whole document, so an old 'email' field is removed too.
+  static Future<void> saveProfile() => _db
+      .collection('users')
+      .doc(user!.uid)
+      .set({'name': user!.displayName, 'photo': user!.photoURL});
 
   static Future<void> signOut() async {
     await _db

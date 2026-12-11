@@ -25,7 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      // Closing the Google account picker is not an error, so say nothing then.
+      if (mounted && !e.toString().contains('canceled')) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Login failed: $e')));
       }
@@ -49,6 +50,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _LogoBadge(),
+                    SizedBox(height: 28),
                     AppLogo(size: 28, color: Colors.white),
                     SizedBox(height: 24),
                     Text(
@@ -91,6 +94,28 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// The app icon (C-Zentrix logo) in a white rounded box with a soft blue glow.
+class _LogoBadge extends StatelessWidget {
+  const _LogoBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(color: kPrimary.withValues(alpha: 0.5), blurRadius: 30),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset('assets/icon/icon.png'),
     );
   }
 }
