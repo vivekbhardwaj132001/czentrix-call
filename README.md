@@ -28,6 +28,17 @@ Phone A ──WebSocket──> Node server ──WebSocket──> Phone B   (JSO
 Phone A <════════════ WebRTC audio/video (direct) ════════════> Phone B
 ```
 
+## Network and background handling
+- **No internet / server unreachable:** live status (Ready / Connecting / No internet); calls are not started without a connection; the WebSocket reconnects every 3 s and immediately when the network returns.
+- **Wi-Fi <-> mobile data or weak network during a call:** "Reconnecting" label, ICE restart on the new network, WebRTC adapts the bitrate (capture 640x480, 24 fps); the call ends cleanly if not recovered in 20 s.
+- **App minimized during a call:** camera turns off and the other person sees "Camera is off"; the mic keeps working (Android foreground service "Call in progress", iOS audio background mode); the camera comes back when the app reopens.
+- **Notifications:** delivered when the app is closed, in background or open; expire after 30 s so an old notification never opens a dead call; duplicates (socket + push) are ignored.
+- **Edge cases:** busy, no answer (30 s), reject, accept after the caller hung up, permission refused, mute indicator.
+
+## Documentation
+- `docs/CZ_Connect_Calling_Internals_English_Hinglish.pdf` - how the call, notifications, internet and background handling work (no UI).
+- `docs/CZ_Connect_Code_Explanation_English_Hinglish.pdf` - every file, line by line: what, why, how.
+
 ## Setup
 
 ### 1. Firebase
