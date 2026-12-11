@@ -90,27 +90,10 @@ class ContactsTab extends StatelessWidget {
                 style: TextStyle(color: Colors.white70, fontSize: 15),
               ),
               const SizedBox(height: 16),
-              // Small green "online" pill.
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.circle, color: kGreen, size: 10),
-                    SizedBox(width: 6),
-                    Text(
-                      'Ready for calls',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                  ],
-                ),
+              // Live status pill: green = ready, orange = connecting, red = no internet.
+              ListenableBuilder(
+                listenable: CallService.instance,
+                builder: (context, _) => _StatusPill(CallService.instance),
               ),
             ],
           ),
@@ -271,6 +254,35 @@ class _UserCard extends StatelessWidget {
             tooltip: 'Video call',
             onPressed: () => call.startCall(id, name, true),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill(this.call);
+  final CallService call;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, text) = !call.hasInternet
+        ? (Colors.redAccent, 'No internet')
+        : call.connected
+        ? (kGreen, 'Ready for calls')
+        : (Colors.orangeAccent, 'Connecting...');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, color: color, size: 10),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 13)),
         ],
       ),
     );

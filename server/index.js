@@ -21,7 +21,7 @@ app.get('/health', (req, res) =>
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server }); // WebSocket on the same port as HTTP
 
-const EVENTS = ['call', 'accept', 'reject', 'end', 'offer', 'answer', 'ice', 'video'];
+const EVENTS = ['call', 'accept', 'reject', 'end', 'offer', 'answer', 'ice', 'video', 'mic'];
 const online = new Map(); // uid -> Set of open sockets (a user can be on two phones)
 
 wss.on('connection', (ws) => {
@@ -84,9 +84,10 @@ async function sendCallNotification(ws, { to, video }) {
   await getMessaging().send({
     token,
     notification: { title: `Incoming ${video ? 'video' : 'voice'} call`, body: `${ws.name} is calling you` },
-    data: { callerId: ws.uid, name: ws.name, video: String(!!video) }, // 'from' is reserved by FCM
-    android: { priority: 'high' },
-    apns: { payload: { aps: { sound: 'default' } } },
+    // 'from' is reserved by FCM. sentAt lets the app ignore an old notification (missed call).
+    data: { callerId: ws.uid, name: ws.name, video: String(!!video), sentAt: String(Date.now()) },
+    android: { priority: 'high', ttl: 30000 }, // a call notification is useless after 30 s
+    apns: { headers: { 'apns-expiration': String(Math.floor(Date.now() / 1000) + 30) }, payload: { aps: { sound: 'default' } } },
   });
 }
 

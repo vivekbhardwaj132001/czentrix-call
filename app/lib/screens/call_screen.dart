@@ -58,9 +58,37 @@ class CallScreen extends StatelessWidget {
                             : 'Connected',
                         style: const TextStyle(color: Colors.white70),
                       ),
+                      // In a video call the other person turned the camera off or minimized the app.
+                      if (call.state == CallState.connected &&
+                          !call.peerVideoOn)
+                        const _Label(Icons.videocam_off, 'Camera is off'),
                     ],
                   ),
                 ),
+              // Status labels at the top: weak/no internet and "muted".
+              Positioned(
+                top: 56,
+                left: 16,
+                child: SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!call.hasInternet)
+                        const _Label(Icons.wifi_off, 'No internet'),
+                      if (call.reconnecting)
+                        const _Label(
+                          Icons.sync,
+                          'Weak network, reconnecting...',
+                        ),
+                      if (!call.peerMicOn)
+                        _Label(
+                          Icons.mic_off,
+                          '${call.peerName ?? ''} is muted',
+                        ),
+                    ],
+                  ),
+                ),
+              ),
               // My own camera preview, small in the corner.
               if (call.videoOn)
                 Positioned(
@@ -146,6 +174,33 @@ class _Control extends StatelessWidget {
       ),
       icon: Icon(icon, color: active ? Colors.white : kNavy),
       onPressed: onTap,
+    );
+  }
+}
+
+// Small rounded label with an icon, e.g. "Camera is off".
+class _Label extends StatelessWidget {
+  const _Label(this.icon, this.text);
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black54,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 16),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        ],
+      ),
     );
   }
 }
