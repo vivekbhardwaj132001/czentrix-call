@@ -39,7 +39,9 @@ class CallService extends ChangeNotifier {
     _online = true;
     await localRenderer.initialize();
     await remoteRenderer.initialize();
-    await _open();
+    // Both start together: saving the push token must not wait for the server
+    // (a sleeping free server can take ~50 s to wake up).
+    _open();
     await _setUpNotifications();
   }
 
@@ -101,20 +103,23 @@ class CallService extends ChangeNotifier {
   // Saves this phone's push token and opens the incoming screen when a call notification is tapped.
   Future<void> _setUpNotifications() async {
     final fcm = FirebaseMessaging.instance;
-    await fcm.requestPermission();
+    final tokens = FirebaseFirestore.instance.collection('tokens');
+    final uid = FirebaseAuth.instance.currentUser!.uid;
     try {
+      await fcm.requestPermission();
       // getToken() is marked deprecated in v17 but is still the token firebase-admin send() accepts.
       // ignore: deprecated_member_use
       final token = await fcm.getToken();
-      final uid = FirebaseAuth.instance.currentUser!.uid;
-      await FirebaseFirestore.instance.collection('tokens').doc(uid).set({
-        'token': token,
-      });
+      if (token != null) await tokens.doc(uid).set({'token': token});
+      debugPrint('Push token saved: ${token != null}');
     } catch (e) {
       debugPrint(
         'Push token not available: $e',
-      ); // e.g. iOS simulator without APNs
+      ); // e.g. iPhone without an APNs key
     }
+    // Google can change the token at any time; save the new one too (same API family as getToken).
+    // ignore: deprecated_member_use
+    fcm.onTokenRefresh.listen((t) => tokens.doc(uid).set({'token': t}));
     FirebaseMessaging.onMessageOpenedApp.listen(
       (m) => _showFromPush(m.data),
     ); // app was in background
