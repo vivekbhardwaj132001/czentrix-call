@@ -50,7 +50,7 @@ async function sendCallNotification(socket, { to, video }) {
   await getMessaging().send({
     token,
     notification: { title: `Incoming ${video ? 'video' : 'voice'} call`, body: `${socket.name} is calling you` },
-    data: { from: socket.uid, name: socket.name, video: String(!!video) },
+    data: { callerId: socket.uid, name: socket.name, video: String(!!video) }, // 'from' is reserved by FCM
     android: { priority: 'high' },
     apns: { payload: { aps: { sound: 'default' } } },
   });

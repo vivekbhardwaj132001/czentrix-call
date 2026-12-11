@@ -99,11 +99,15 @@ class CallService extends ChangeNotifier {
       ); // e.g. iOS simulator without APNs
     }
     FirebaseMessaging.onMessageOpenedApp.listen(
-      (m) => showIncoming(m.data),
+      (m) => _showFromPush(m.data),
     ); // app was in background
     final first = await fcm.getInitialMessage(); // app was closed
-    if (first != null) showIncoming(first.data);
+    if (first != null) _showFromPush(first.data);
   }
+
+  // FCM does not allow the key "from" in data, so the server sends "callerId" instead.
+  void _showFromPush(Map data) =>
+      showIncoming({...data, 'from': data['callerId']});
 
   // ---------- Caller side ----------
   Future<void> startCall(String id, String name, bool video) async {
